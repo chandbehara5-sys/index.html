@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KPI Dashboard — ERP/SAP Impact</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080c14;
+    --surface: #0e1520;
+    --surface2: #141e2e;
+    --border: rgba(255,255,255,0.07);
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --label: #94a3b8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 40px 32px 80px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 1px solid var(--border); padding-bottom: 28px; margin-bottom: 48px;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .header-left {}
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--accent-cyan); margin-bottom: 8px;
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 6vw, 72px);
+    line-height: 1; letter-spacing: 2px; color: #fff;
+  }
+  header h1 span { color: var(--accent-blue); }
+  .header-meta {
+    text-align: right; font-size: 13px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent-green); margin-right: 6px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+  /* SUMMARY STRIP */
+  .summary-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 48px;
+  }
+  .summary-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 22px; position: relative; overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .summary-card:hover { transform: translateY(-3px); border-color: rgba(59,130,246,.3); }
+  .summary-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    border-radius: 12px 12px 0 0;
+  }
+  .summary-card.blue::after { background: var(--accent-blue); }
+  .summary-card.cyan::after { background: var(--accent-cyan); }
+  .summary-card.green::after { background: var(--accent-green); }
+  .summary-card.amber::after { background: var(--accent-amber); }
+  .summary-val {
+    font-family: 'Bebas Neue', sans-serif; font-size: 48px; line-height: 1;
+    color: #fff; margin-bottom: 4px;
+  }
+  .summary-val span { font-size: 22px; color: var(--muted); }
+  .summary-label { font-size: 12px; color: var(--label); letter-spacing: .5px; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 24px;
+  }
+  .section-icon {
+    width: 36px; height: 36px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1.5px; color: #fff;
+  }
+  .section-badge {
+    margin-left: auto; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* KPI GRID */
+  .kpi-section { margin-bottom: 56px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+
+  /* KPI CARD */
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; position: relative; overflow: hidden;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    animation: fadeInUp .5s ease both;
+  }
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    border-color: rgba(255,255,255,.14);
+  }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .kpi-card:nth-child(1){ animation-delay:.05s }
+  .kpi-card:nth-child(2){ animation-delay:.10s }
+  .kpi-card:nth-child(3){ animation-delay:.15s }
+  .kpi-card:nth-child(4){ animation-delay:.20s }
+  .kpi-card:nth-child(5){ animation-delay:.25s }
+  .kpi-card:nth-child(6){ animation-delay:.30s }
+
+  .kpi-name {
+    font-size: 13px; font-weight: 500; color: var(--label);
+    margin-bottom: 20px; line-height: 1.4; min-height: 36px;
+  }
+
+  .kpi-values {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+  }
+  .val-box {
+    background: var(--surface2); border-radius: 10px; padding: 12px 14px;
+  }
+  .val-box .vb-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px;
+  }
+  .val-box .vb-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600; line-height: 1;
+  }
+  .val-box.before .vb-num { color: #64748b; }
+  .val-box.after .vb-num { color: #e2e8f0; }
+
+  /* Progress bar */
+  .kpi-bar-wrap { position: relative; }
+  .bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .bar-track {
+    height: 6px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 99px; transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    width: 0; /* animated via JS */
+  }
+
+  /* Improvement badge */
+  .improvement-badge {
+    position: absolute; top: 20px; right: 20px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px;
+  }
+  .improvement-badge.pos { background: rgba(16,185,129,.15); color: var(--accent-green); }
+  .improvement-badge.neg { background: rgba(244,63,94,.15); color: var(--accent-rose); }
+  .improvement-badge.time { background: rgba(245,158,11,.15); color: var(--accent-amber); }
+
+  /* DIVIDER */
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+
+  /* Hover glow effect */
+  .kpi-card.glow-blue:hover  { box-shadow: 0 20px 60px rgba(59,130,246,.15); }
+  .kpi-card.glow-cyan:hover  { box-shadow: 0 20px 60px rgba(6,182,212,.15); }
+  .kpi-card.glow-green:hover { box-shadow: 0 20px 60px rgba(16,185,129,.15); }
+  .kpi-card.glow-amber:hover { box-shadow: 0 20px 60px rgba(245,158,11,.15); }
+
+  /* Footer */
+  footer {
+    text-align: center; font-size: 12px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace; margin-top: 64px;
+    border-top: 1px solid var(--border); padding-top: 24px;
+  }
+
+  @media(max-width: 768px) {
+    .summary-strip { grid-template-columns: repeat(2,1fr); }
+    .wrapper { padding: 24px 16px 60px; }
+  }
+  @media(max-width: 480px) {
+    .summary-strip { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <div class="eyebrow">// ERP & SAP Transformation</div>
+      <h1>KPI <span>Impact</span> Dashboard</h1>
+    </div>
+    <div class="header-meta">
+      <div><span class="live-dot"></span>Live Overview</div>
+      <div style="margin-top:6px">4 Domains · 14 KPIs</div>
+    </div>
+  </header>
+
+  <!-- SUMMARY STRIP -->
+  <div class="summary-strip">
+    <div class="summary-card blue">
+      <div class="summary-val">4 <span>areas</span></div>
+      <div class="summary-label">Domains Transformed</div>
+    </div>
+    <div class="summary-card cyan">
+      <div class="summary-val">14 <span>kpis</span></div>
+      <div class="summary-label">Metrics Tracked</div>
+    </div>
+    <div class="summary-card green">
+      <div class="summary-val">+46<span>%</span></div>
+      <div class="summary-label">Best Improvement (Early Payment Discount)</div>
+    </div>
+    <div class="summary-card amber">
+      <div class="summary-val">−71<span>%</span></div>
+      <div class="summary-label">Best Efficiency Gain (Invoice Processing)</div>
+    </div>
+  </div>
+
+  <!-- =============== SPARE PARTS =============== -->
+  <div class="kpi-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(59,130,246,.15)">🔩</div>
+      <div class="section-title">Spare Parts</div>
+      <div class="section-badge" style="background:rgba(59,130,246,.1);color:var(--accent-blue)">SAP Impact</div>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card glow-blue" data-before="82" data-after="96" data-max="100">
+        <div class="improvement-badge pos">+14 pts</div>
+        <div class="kpi-name">Part Availability Rate</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before SAP</div><div class="vb-num">82%</div></div>
+          <div class="val-box after"><div class="vb-label">After SAP</div><div class="vb-num">96%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#3b82f6,#06b6d4)" data-pct="96"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-blue" data-before="14" data-after="7" data-max="20">
+        <div class="improvement-badge time">−50%</div>
+        <div class="kpi-name">Average Lead Time for Parts</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before SAP</div><div class="vb-num">14 d</div></div>
+          <div class="val-box after"><div class="vb-label">After SAP</div><div class="vb-num">7 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>50% faster</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="50"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-blue" data-before="18" data-after="42" data-max="100">
+        <div class="improvement-badge pos">+24 pts</div>
+        <div class="kpi-name">Dead / Obsolete Stock Removal Rate</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before SAP</div><div class="vb-num">18%</div></div>
+          <div class="val-box after"><div class="vb-label">After SAP</div><div class="vb-num">42%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#3b82f6,#06b6d4)" data-pct="42"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- =============== PRODUCTION =============== -->
+  <div class="kpi-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(16,185,129,.15)">⚙️</div>
+      <div class="section-title">Production</div>
+      <div class="section-badge" style="background:rgba(16,185,129,.1);color:var(--accent-green)">ERP Impact</div>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card glow-green" data-before="68" data-after="85" data-max="100">
+        <div class="improvement-badge pos">+17 pts</div>
+        <div class="kpi-name">Plant Capacity Utilization</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">68%</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">85%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#10b981,#06b6d4)" data-pct="85"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-green">
+        <div class="improvement-badge pos">+54%</div>
+        <div class="kpi-name">Mean Time Between Failures (MTBF)</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">120 h</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">185 h</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Improvement</span><span>54% longer uptime</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#10b981,#06b6d4)" data-pct="54"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-green">
+        <div class="improvement-badge time">−51%</div>
+        <div class="kpi-name">Mean Time to Repair (MTTR)</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">6.5 h</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">3.2 h</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>51% faster repair</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="51"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- =============== SUPPLY CHAIN =============== -->
+  <div class="kpi-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(6,182,212,.15)">🚚</div>
+      <div class="section-title">Supply Chain</div>
+      <div class="section-badge" style="background:rgba(6,182,212,.1);color:var(--accent-cyan)">ERP Impact</div>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card glow-cyan" data-before="76" data-after="94" data-max="100">
+        <div class="improvement-badge pos">+18 pts</div>
+        <div class="kpi-name">Orders Delivered On Time</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">76%</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">94%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#06b6d4,#3b82f6)" data-pct="94"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-cyan" data-before="61" data-after="83" data-max="100">
+        <div class="improvement-badge pos">+22 pts</div>
+        <div class="kpi-name">Warehouse Utilisation</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">61%</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">83%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#06b6d4,#3b82f6)" data-pct="83"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-cyan">
+        <div class="improvement-badge time">−34%</div>
+        <div class="kpi-name">Days Inventory Outstanding (DIO)</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">74 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">49 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>34% less inventory held</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="34"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- =============== FINANCE =============== -->
+  <div class="kpi-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(245,158,11,.15)">💰</div>
+      <div class="section-title">Finance</div>
+      <div class="section-badge" style="background:rgba(245,158,11,.1);color:var(--accent-amber)">ERP Impact</div>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kpi-card glow-amber">
+        <div class="improvement-badge time">−71%</div>
+        <div class="kpi-name">Invoice Processing Time</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">9.5 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">2.8 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>71% faster</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="71"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-amber">
+        <div class="improvement-badge time">−17 days</div>
+        <div class="kpi-name">Days Sales Outstanding (DSO)</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">64 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">47 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>Faster cash collection</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="27"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-amber">
+        <div class="improvement-badge pos">+14 days</div>
+        <div class="kpi-name">Days Payable Outstanding (DPO)</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">42 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">56 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>Better payment leverage</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#10b981,#06b6d4)" data-pct="75"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-amber" data-before="21" data-after="67" data-max="100">
+        <div class="improvement-badge pos">+46 pts</div>
+        <div class="kpi-name">% Early Payment Discount Captured</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">21%</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">67%</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Before</span><span>After</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#10b981,#06b6d4)" data-pct="67"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-amber">
+        <div class="improvement-badge time">−60%</div>
+        <div class="kpi-name">Close Cycle Time</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">10 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">4 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>60% faster close</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="60"></div></div>
+        </div>
+      </div>
+
+      <div class="kpi-card glow-amber">
+        <div class="improvement-badge time">−57%</div>
+        <div class="kpi-name">Audit Cycle Time</div>
+        <div class="kpi-values">
+          <div class="val-box before"><div class="vb-label">Before ERP</div><div class="vb-num">28 d</div></div>
+          <div class="val-box after"><div class="vb-label">After ERP</div><div class="vb-num">12 d</div></div>
+        </div>
+        <div class="kpi-bar-wrap">
+          <div class="bar-labels"><span>Reduction</span><span>57% faster audit</span></div>
+          <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#f43f5e)" data-pct="57"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    // KPI Dashboard — ERP &amp; SAP Transformation · 4 Domains · 14 KPIs
+  </footer>
+
+</div>
+
+<script>
+  // Animate progress bars on load (IntersectionObserver)
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const fill = entry.target.querySelector('.bar-fill');
+        if (fill) {
+          const pct = fill.getAttribute('data-pct');
+          setTimeout(() => { fill.style.width = pct + '%'; }, 150);
+        }
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.2 });
+
+  document.querySelectorAll('.kpi-card').forEach(card => observer.observe(card));
+</script>
+</body>
+</html>
